@@ -1,0 +1,41 @@
+name: Changes
+
+# Tells whether a change touches anything a check reads, for the workflows
+# that call it, so that the list is written once.
+on:
+  workflow_call:
+    outputs:
+      code:
+        description: Whether a check reads any path the change touches.
+        value: ${{ jobs.changes.outputs.code }}
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # UNTESTED lists the paths no check reads. Any other path runs every
+      # check, and so does a run with no base to compare with (a new branch, a
+      # dispatch). --no-renames lists both sides of a move.
+      - name: Tell whether a check reads what changed
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          UNTESTED: '^(.*\.md|LICENSE|\.github/ISSUE_TEMPLATE/.*)$'
+        run: |
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo 'code=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tested=$(git diff --no-renames --name-only "$BASE" "$GITHUB_SHA" | grep -vE "$UNTESTED" || true)
+          if [ -n "$tested" ]; then echo 'code=true'; else echo 'code=false'; fi >> "$GITHUB_OUTPUT"
