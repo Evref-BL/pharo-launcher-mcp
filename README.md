@@ -1,5 +1,12 @@
 # pharo-launcher-mcp
 
+> [!IMPORTANT]
+> Retired. [PLexus](https://github.com/Evref-BL/PLexus) makes and runs Pharo
+> images itself since
+> [Evref-BL/PLexus#323](https://github.com/Evref-BL/PLexus/pull/323), without
+> Pharo Launcher. This package is deprecated on npm and gets no more releases;
+> the repository is archived.
+
 Pharo Launcher, driven by a program: its images, its templates, and the VMs
 running its images. Use it as a Node library, or as an MCP server for an agent.
 
