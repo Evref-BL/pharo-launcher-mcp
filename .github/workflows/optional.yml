@@ -1,0 +1,56 @@
+name: Optional CI
+
+# The jobs no merge waits for: macOS, whose runners are often never given.
+# They run on the same changes as CI and show on the pull request, but a
+# failure fails neither this run nor a merge, and a runner that never comes
+# holds up nothing.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    uses: ./.github/workflows/changes.yml
+
+  macos:
+    name: ${{ matrix.os }} Node ${{ matrix.node }} check
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    continue-on-error: true
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+        # The lowest Node that engines allows, and the current LTS.
+        node:
+          - 22.12.0
+          - 24
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run checks
+        run: npm run check
